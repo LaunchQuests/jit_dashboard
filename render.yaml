@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: retail-training-hub
+    runtime: docker
+    plan: starter            # a persistent disk needs a paid plan
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /data
+      - key: ADMIN_PASSWORD
+        sync: false          # set in the Render dashboard
+      - key: MANAGEMENT_PASSWORD
+        sync: false
+      - key: STORE_PASSWORD
+        sync: false
+      - key: STORE_PIN
+        sync: false
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 10

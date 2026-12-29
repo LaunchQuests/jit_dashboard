@@ -1,0 +1,13 @@
+{
+  "name": "jit-retail-training-hub",
+  "version": "1.0.0",
+  "description": "JIT Retail Training Hub – Store App, Management Dashboard and Admin Dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "reset": "rm -rf data && node server.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED",
+  "private": true
+}

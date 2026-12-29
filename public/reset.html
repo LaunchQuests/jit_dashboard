@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Reset store password – Just In Time Training Hub</title>
+  <meta name="theme-color" content="#0b1f3a">
+  <link rel="icon" href="/icons/favicon-32.png">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="pub">
+  <header class="pub-h"><span class="brand-chip sm"><img class="wm" src="/brand/logo" alt="Just In Time"></span><span>Training Hub</span></header>
+  <main class="pub-main narrow" id="root"><div class="loading-box"><span class="spin"></span>Checking the link…</div></main>
+  <script>
+  (function () {
+    var root = document.getElementById('root');
+    var token = location.pathname.split('/').filter(Boolean).pop();
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    function fail(msg) { root.innerHTML = '<div class="card pad pub-card"><h1>Link not valid</h1><p class="muted">' + esc(msg) + '</p><a class="btn" href="/">Go to the Training Hub</a></div>'; }
+    fetch('/api/public/reset/' + encodeURIComponent(token)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }).then(function (x) {
+      if (!x.ok) return fail(x.j.error || 'This link has expired.');
+      root.innerHTML = '<div class="card pad pub-card"><h1>Set a new store password</h1><p class="muted">For <b>' + esc(x.j.storeName) + '</b>' + (x.j.city ? ', ' + esc(x.j.city) : '') + '. This link works once.</p>' +
+        '<form id="f" novalidate><div class="field"><label for="p1">New password</label><input class="input" id="p1" type="password" autocomplete="new-password" minlength="8"></div>' +
+        '<div class="field"><label for="p2">Repeat new password</label><input class="input" id="p2" type="password" autocomplete="new-password"></div>' +
+        '<p class="help">At least 8 characters, with letters and numbers. Everyone signed in to this store will need the new password.</p><div class="err" id="e" role="alert"></div><button class="btn lg" id="b" style="width:100%">Save new password</button></form></div>';
+      document.getElementById('f').onsubmit = function (ev) {
+        ev.preventDefault();
+        var p1 = document.getElementById('p1').value, p2 = document.getElementById('p2').value, e = document.getElementById('e'), b = document.getElementById('b');
+        e.textContent = '';
+        if (p1 !== p2) { e.textContent = 'The two passwords do not match.'; return; }
+        b.disabled = true; b.textContent = 'Saving…';
+        fetch('/api/public/reset/' + encodeURIComponent(token), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: p1 }) })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (y) {
+            if (!y.ok) { e.textContent = y.j.error || 'Could not save the password'; b.disabled = false; b.textContent = 'Save new password'; return; }
+            root.innerHTML = '<div class="card pad pub-card done"><div class="res-ic ok">✓</div><h1>Password changed</h1><p class="muted">' + esc(y.j.storeName) + ' can now sign in with the new password.</p><a class="btn lg" href="/">Open the Training Hub</a></div>';
+          }).catch(function () { e.textContent = 'No connection. Please try again.'; b.disabled = false; b.textContent = 'Save new password'; });
+      };
+    }).catch(function () { fail('Could not reach the Training Hub. Check the internet connection and open the link again.'); });
+  })();
+  </script>
+</body>
+</html>

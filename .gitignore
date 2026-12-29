@@ -1,0 +1,10 @@
+data/
+node_modules/
+.env
+*.log
+training-hub.zip
+*.tgz
+.DS_Store
+# local test files
+chrome.pdf
+filled.docx
