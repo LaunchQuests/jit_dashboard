@@ -33,7 +33,7 @@
       <section class="dhero">${watchArt({ look: { case: 'steel', dial: '#1f3f7a', strap: 'bracelet' } }, 'Seiko')}<div class="in"><h1>${UI.greeting()},<br>${esc(name)}</h1><p>Here's an overview of training activities across all stores.</p></div><div class="slogan">STRONGER<br>STORES<br>STRONGER<br><i></i>BRAND</div></section>
       <div class="tiles t4">
         ${has(S, 'stores') ? tile({ href: '#/stores', color: 'blue', icon: 'store', title: 'Store Management', desc: 'View all stores, store profiles and overall performance', stats: [{ v: S.stores.length, l: 'Total Stores' }], art: DECO.store }) : ''}
-        ${has(S, 'training') ? tile({ href: '#/training', color: 'orange', icon: 'play', title: 'Product Training', desc: 'Browse watch brands, models and training videos', stats: [{ v: S.brands.length, l: 'Brands' }, { v: S.brands.reduce((t, b) => t + (b.count || 0), 0).toLocaleString('en-IN'), l: 'Watches' }], art: watchArt({ look: { case: 'steel', dial: '#1f3a72', strap: 'bracelet' } }, 'Timex') }) : ''}
+        ${has(S, 'training') ? tile({ href: '#/brands', color: 'orange', icon: 'play', title: 'Product Knowledge', desc: 'Product training, features &amp; benefits and mechanisms', stats: [{ v: S.brands.length, l: 'Brands' }, { v: S.brands.reduce((t, b) => t + (b.count || 0), 0).toLocaleString('en-IN'), l: 'Watches' }], art: watchArt({ look: { case: 'steel', dial: '#1f3a72', strap: 'bracelet' } }, 'Timex') }) : ''}
         ${has(S, 'reports_training') ? tile({ href: '#/reports-training', color: 'red', icon: 'file', title: 'In-Store Training Reports', desc: 'View training reports conducted at stores', stats: [{ v: tr.filter(r => r.month === m).length, l: 'This Month' }, { v: pend(tr), l: 'Pending', alert: true }], count: pend(tr) || '', art: DECO.report('#e5383b') }) : ''}
         ${has(S, 'reports_mystery') ? tile({ href: '#/reports-mystery', color: 'green', icon: 'clip', title: 'Mystery Shopping Reports', desc: 'View mystery shopping reports and store scores', stats: [{ v: ms.filter(r => r.month === m).length, l: 'This Month' }, { v: pend(ms), l: 'Pending', alert: true }], count: pend(ms) || '', art: DECO.clip }) : ''}
       </div>
@@ -135,33 +135,47 @@
     };
   }
 
-  // ---------- Products & Training (catalogue, add/edit watches, YouTube training) ----------
-  async function featuresView(page) {
-    page.innerHTML = '<div class="loading-box"><span class="spin"></span>Loading…</div>';
-    const list = await api('features');
-    page.innerHTML = `<div class="page-h"><div><h1>Features &amp; Benefits</h1><p>The library sales staff use in the Store App. Admin manages the content.</p></div></div><div class="card"><div class="filters"><label class="search"><span class="sr">Search</span>${ic('search')}<input class="input" id="q" placeholder="Search features…"></label></div><div id="fl" style="padding:14px 16px"></div></div>`;
-    const draw = () => { const q = page.querySelector('#q').value.toLowerCase(); page.querySelector('#fl').innerHTML = `<div class="fb-grid">${list.filter(f => (f.name + ' ' + f.benefit + ' ' + f.group).toLowerCase().includes(q)).map(f => `<article class="fb-card"><small class="muted">${esc(f.group)}</small><h4>${esc(f.name)}</h4><p class="ex">${esc(f.explanation)}</p><div class="fb-row"><span class="lbl green">Customer benefit</span><p>${esc(f.benefit)}</p></div><div class="fb-row"><span class="lbl blue">How to explain it</span><p class="say">${esc(f.selling)}</p></div></article>`).join('')}</div>`; };
-    page.querySelector('#q').oninput = draw; draw();
-  }
-  async function modelPreview(S, id, D) {
-    let m; try { m = await api('catalog/' + id); } catch (ex) { return UI.toast(ex.message, 'error'); }
-    const b = S.brands.find(x => x.id === m.brandId) || { name: m.brandName };
-    const sp = m.specs || {};
-    const notDone = S.stores.filter(s => !(((S.progress[s.id] || {}).models || {})[m.id] >= 90));
-    const yt = UI.youTubeId(m.videoUrl);
-    const media = m.videoFileId ? `<video controls playsinline src="/api/files/${m.videoFileId}" style="width:100%;border-radius:12px;background:#000;aspect-ratio:16/9"></video>`
-      : yt ? `<div class="player" style="aspect-ratio:16/9"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" title="Training video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
-      : `<div style="height:260px;background:var(--bg-2);border-radius:12px;padding:12px">${watchArt(m, b.name)}</div>`;
-    const can = D && has(S, 'manage_products');
-    const pm = modal({
-      title: m.name, size: 'wide',
-      body: `<div class="grid-2 eq"><div>${media}${!yt && !m.videoFileId ? `<p class="help" style="margin-top:8px">${m.videoUrl ? 'Video link: ' + esc(m.videoUrl) : 'No training video yet – stores see the smart presentation.'}</p>` : ''}<p style="margin-top:14px;color:var(--text-2)">${esc(m.overview)}</p>
-        <div class="spec" style="margin-top:10px">${Object.entries({ Reference: m.ref, ...sp, MRP: UI.inr(m.price) }).filter(([, v]) => v).map(([k, v]) => `<div class="r">${ic('check')}<b>${k}</b><span>${esc(v)}</span></div>`).join('')}</div></div>
-        <div><h4 style="margin-bottom:10px">Key Highlights</h4><div class="hl-list">${((m.highlights || []).length ? m.highlights : (m.features || []).slice(0, 5).map(f => ({ icon: 'star', title: f.name, desc: f.benefit }))).map(h => `<div class="hl"><div class="ic">${ic(h.icon || 'star')}</div><div><b>${esc(h.title)}</b><p>${esc(h.desc)}</p></div></div>`).join('') || '<p class="muted">No highlights yet.</p>'}</div>
-        <h4 style="margin:16px 0 8px">Stores yet to complete (${notDone.length})</h4><div style="display:flex;flex-wrap:wrap;gap:6px">${notDone.map(s => `<span class="badge gray">${esc(s.name)}</span>`).join('') || '<span class="badge viewed">All stores completed</span>'}</div></div></div>`,
-      foot: can ? `<button class="btn ghost" data-close>Close</button><button class="btn ghost" id="pv">${ic('video')} ${yt || m.videoFileId ? 'Change video' : 'Add YouTube video'}</button><button class="btn" id="pe">${ic('edit')} Edit watch</button>` : ''
-    });
-    if (can) { pm.q('#pe').onclick = () => { pm.close(); Forms.modelForm(D, m); }; pm.q('#pv').onclick = () => { pm.close(); Forms.modelForm(D, m, null, 0, { focus: '#vl' }); }; }
+  // ---------- Product Knowledge (view only) ----------
+  // The Store Training Hub's own screens (js/learn.js) with the same data and APIs, read-only.
+  // Admin / Super Admin keep managing the content in the Admin Dashboard's Product Catalogue.
+  const PK_TABS = [
+    ['brands', 'watch', 'Product Training', ['brands', 'brand', 'model', 'train']],
+    ['features', 'book', 'Features &amp; Benefits', ['features']],
+    ['mechanisms', 'gear', 'Mechanisms', ['mechanisms', 'mechanism']]
+  ];
+  const PK_ROUTES = PK_TABS.flatMap(t => t[3]);
+  let LEARN = null, PKD = null, pkCleanup = null;
+  const pkClean = () => { if (pkCleanup) { const f = pkCleanup; pkCleanup = null; try { f(); } catch { /* player already gone */ } } };
+  window.addEventListener('hashchange', () => { if (!PK_ROUTES.includes(location.hash.replace(/^#\/?/, '').split('/')[0])) pkClean(); });
+  const learn = D => {
+    PKD = D;
+    return LEARN || (LEARN = Learn({
+      S: () => PKD.S, prog: () => 0, isFav: () => false, readOnly: true, home: '#/dashboard',
+      store: (k, v) => { const key = 'jit_mgmt_' + k; if (v === undefined) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } } try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* storage full */ } },
+      setCleanup: f => { pkCleanup = f; }
+    }));
+  };
+  function knowledge(section) {
+    return async (page, parts, D) => {
+      pkClean();
+      const L = learn(D), tab = PK_TABS.find(t => t[3].includes(section)), id = parts[0];
+      page.innerHTML = `<div class="page-h pk-h"><div><h1>Product Knowledge</h1><p>The same training content stores use in the Store Training Hub. View only – the Admin team manages it.</p></div></div>
+        <nav class="pk-tabs" aria-label="Product Knowledge">${PK_TABS.map(t => `<a href="#/${t[0]}" class="${t === tab ? 'on' : ''}" ${t === tab ? 'aria-current="page"' : ''}>${ic(t[1])}<span>${t[2]}</span></a>`).join('')}</nav>
+        <div class="pk-body" id="pkb"></div>`;
+      const host = page.querySelector('#pkb');
+      if (section === 'brands') return L.pageBrands(host);
+      if (section === 'brand') { const b = L.brandById(id); if (!b) { location.hash = '#/brands'; return; } return L.pageBrand(host, b); }
+      if (section === 'model' || section === 'train') {
+        if (!id) { location.hash = '#/brands'; return; }
+        L.loading(host);
+        try { const m = await L.getModel(id); if (page.contains(host)) (section === 'model' ? L.pageModel : L.pageTrain)(host, m); }
+        catch (ex) { L.errBox(host, ex, () => knowledge(section)(page, parts, D)); }
+        return;
+      }
+      if (section === 'features') return L.pageFeatures(host, id || '');
+      if (section === 'mechanisms') return L.pageMechanisms(host, id || '');
+      if (section === 'mechanism') return id ? L.pageMechanism(host, id) : (location.hash = '#/mechanisms');
+    };
   }
 
   // ---------- Notifications ----------
@@ -204,7 +218,7 @@
       <div class="grid-2 eq">${cats.map(c => `<div class="card"><div class="card-h"><h3>${esc(c)}</h3></div><div style="padding:4px 20px 8px">${S.resources.filter(r => r.category === c).map(r => `<details class="faq"><summary style="cursor:pointer;font-weight:600">${esc(r.title)}</summary><p>${esc(r.body)}</p></details>`).join('')}</div></div>`).join('') || '<div class="card"><div class="empty">No resources yet</div></div>'}
       <div class="card pad"><h3 style="font-size:18px">Your access</h3><p class="muted" style="margin-top:6px;font-size:14px">Access is assigned by the Admin. Contact your administrator to change it.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">${S.me.access.modules.map(m => `<span class="badge blue">${esc(MOD_LABEL[m] || m)}</span>`).join('')}</div><p style="margin-top:12px;font-size:14px"><b>Stores:</b> ${S.me.access.stores === 'all' ? 'All stores' : S.stores.map(s => esc(s.name)).join(', ')}</p></div></div>`;
   }
-  const MOD_LABEL = { stores: 'Stores & Reports', training: 'Product Training', reports_training: 'In-Store Training Reports', reports_mystery: 'Mystery Shopping Reports', notify: 'Send Notification', updates: 'Product Updates', help: 'Help & Resources', manage_stores: 'Add & edit stores', manage_products: 'Add & edit products / training', upload_reports: 'Add & edit reports (mystery shopping import)' };
+  const MOD_LABEL = { stores: 'Stores & Reports', training: 'Product Knowledge (view only)', reports_training: 'In-Store Training Reports', reports_mystery: 'Mystery Shopping Reports', notify: 'Send Notification', updates: 'Product Updates', help: 'Help & Resources', manage_stores: 'Add & edit stores', upload_reports: 'Add & edit reports (mystery shopping import)' };
 
   Dash.start({
     portal: 'management', label: 'MANAGEMENT', loginTitle: 'Management Login', loginSub: 'Centralized view of training across all stores.', loginFoot: 'Authorized management access only',
@@ -214,18 +228,16 @@
     userBtn: () => 'Management',
     bellCount: S => S.notifications.filter(n => n.audience === 'management' && !n.read).length + S.reports.filter(r => !r.viewed).length,
     openReport,
-    allowed: (S, key) => (key === 'training' || key === 'features' || key === 'preview' || key === 'mechanisms') ? (has(S, 'training') || has(S, 'manage_products')) : key === 'stores' ? (has(S, 'stores') || has(S, 'manage_stores')) : (!MOD_PAGE[key] || has(S, MOD_PAGE[key])),
+    allowed: (S, key) => (key === 'knowledge' || PK_ROUTES.includes(key)) ? has(S, 'training') : key === 'stores' ? (has(S, 'stores') || has(S, 'manage_stores')) : (!MOD_PAGE[key] || has(S, MOD_PAGE[key])),
     nav: S => [
       { r: 'dashboard', i: 'home', l: 'Dashboard' },
       (has(S, 'stores') || has(S, 'manage_stores')) && { r: 'stores', i: 'store', l: 'Stores &amp; Reports' },
-      (has(S, 'training') || has(S, 'manage_products')) && { r: 'training', i: 'watch', l: has(S, 'manage_products') ? 'Products &amp; Training' : 'Product Training' },
+      has(S, 'training') && { r: 'brands', i: 'watch', l: 'Product Knowledge', match: ['knowledge', ...PK_ROUTES] },
       has(S, 'reports_training') && { r: 'reports-training', i: 'file', l: 'In-Store Training<br>Reports', badge: S.reports.filter(r => r.type === 'training' && !r.viewed).length || '' },
       has(S, 'reports_mystery') && { r: 'reports-mystery', i: 'clip', l: 'Mystery Shopping<br>Reports', badge: S.reports.filter(r => r.type === 'mystery' && !r.viewed).length || '' },
       has(S, 'assessments') && { r: 'assessments', i: 'clip', l: 'Assessment Reports' },
       has(S, 'assessments') && { r: 'employees', i: 'users', l: 'Employees' },
       has(S, 'assessments') && { r: 'transfers', i: 'swap', l: 'Transfers' },
-      (has(S, 'training') || has(S, 'manage_products')) && { r: 'features', i: 'book', l: 'Features &amp; Benefits' },
-      (has(S, 'training') || has(S, 'manage_products')) && { r: 'mechanisms', i: 'gear', l: 'Mechanisms' },
       has(S, 'notify') && { r: 'notify', i: 'send', l: 'Send Notification' },
       has(S, 'notify') && { r: 'todos', i: 'checkc', l: 'To-Do Tasks' },
       has(S, 'updates') && { r: 'updates', i: 'box', l: 'Product Updates' },
@@ -233,10 +245,10 @@
     ].filter(Boolean),
     searchIndex: S => [
       ...(has(S, 'stores') ? S.stores.map(s => ({ g: 'Stores', label: s.name, sub: s.code, href: '#/stores/' + s.id, icon: 'store' })) : []),
-      ...S.brands.map(b => ({ g: 'Brands', label: b.name, sub: (b.count || 0).toLocaleString('en-IN') + ' watches', href: '#/training/' + b.id, icon: 'watch' })),
-      ...S.models.map(m => ({ g: 'Models', label: m.name, sub: m.ref, href: '#', icon: 'watch', action: D => modelPreview(S, m.id, D) })),
+      ...(has(S, 'training') ? S.brands.map(b => ({ g: 'Brands', label: b.name, sub: (b.count || 0).toLocaleString('en-IN') + ' watches', href: '#/brand/' + b.id, icon: 'watch' })) : []),
+      ...(has(S, 'training') ? S.models.map(m => ({ g: 'Models', label: m.name, sub: m.ref, href: '#/model/' + m.id, icon: 'watch' })) : []),
       ...S.reports.map(r => ({ g: 'Reports', label: (storeOf(S, r.storeId)?.name || '') + ' – ' + r.title, sub: monthLabel(r.month), href: '#', icon: r.type === 'mystery' ? 'clip' : 'file', action: D => openReport(D, r.id) }))
     ],
-    pages: { dashboard, stores, training: Hub.catalogue, mechanisms: Hub.mechanisms, todos: Hub.todos, assessments: Hub.assessments, employees: Hub.employees, transfers: Hub.transfers, features: featuresView, preview: (page, parts, D) => { location.hash = '#/training'; modelPreview(D.S, parts[0], D); }, 'reports-training': reportsPage('training'), 'reports-mystery': reportsPage('mystery'), notify, updates, help }
+    pages: { dashboard, stores, knowledge: () => { location.hash = '#/brands'; }, training: () => { location.hash = '#/brands'; }, ...Object.fromEntries(PK_ROUTES.map(r => [r, knowledge(r)])), todos: Hub.todos, assessments: Hub.assessments, employees: Hub.employees, transfers: Hub.transfers, 'reports-training': reportsPage('training'), 'reports-mystery': reportsPage('mystery'), notify, updates, help }
   });
 })();

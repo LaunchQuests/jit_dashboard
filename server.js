@@ -23,7 +23,8 @@ const MAX_UPLOAD = 1024 * 1024 * 1024; // 1 GB (training videos)
 const SESSION_DAYS = 30;
 const UNLOCK_MINUTES = 30;
 const PORTALS = ['store', 'management', 'admin'];
-const MODULES = ['stores', 'training', 'reports_training', 'reports_mystery', 'notify', 'updates', 'help', 'manage_stores', 'manage_products', 'upload_reports', 'assessments'];
+// 'training' = Product Knowledge (view only). Management can never change products, videos, features or mechanisms.
+const MODULES = ['stores', 'training', 'reports_training', 'reports_mystery', 'notify', 'updates', 'help', 'manage_stores', 'upload_reports', 'assessments'];
 // Collections management users may write to, and the module that grants it
 const MGMT_WRITE = { stores: 'manage_stores', brands: 'manage_products', models: 'manage_products', reports: 'upload_reports', mechanisms: 'manage_products', comparisons: 'manage_products' };
 // Phase 2: permissions the Super Admin grants to individual admin users
@@ -48,7 +49,7 @@ function migrate() {
   db.settings = db.settings || { logoFileId: '', icons: {}, brandVersion: 1 };
   if ((db.meta.version || 1) < 2) {
     // v2: management can add stores / products – grant to the main management account
-    db.users.forEach(u => { if (u.role === 'management' && u.username === 'management' && u.access) { for (const m of ['manage_stores', 'manage_products']) if (!u.access.modules.includes(m)) u.access.modules.push(m); } });
+    db.users.forEach(u => { if (u.role === 'management' && u.username === 'management' && u.access) { for (const m of ['manage_stores']) if (!u.access.modules.includes(m)) u.access.modules.push(m); } });
     db.meta.version = 2; saveNow();
   }
   if (db.meta.version < 3) {
@@ -58,9 +59,17 @@ function migrate() {
   }
   if (db.meta.version < 4) migrateV4();
   if (db.meta.version < 5) migrateV5();
+  if (db.meta.version < 6) migrateV6();
 }
 // v5 (Phase 2 document): Super Admin, admin permissions, reusable MS link + scoring, soft delete audit,
 // Mechanisms library, To-Do list, password reset links.
+// v6 (Required Changes document): Management Product Knowledge is view-only; Store App has no Store Reports.
+function migrateV6() {
+  db.users.forEach(u => { if (u.role === 'management' && u.access) u.access.modules = (u.access.modules || []).filter(m => m !== 'manage_products'); });
+  const r = db.resources.find(x => x.title === 'Why are reports locked?');
+  if (r) Object.assign(r, { title: 'Where are the store reports?', body: 'Training and mystery shopping reports are shared with Management through the Management Dashboard. They are not shown in the Store App.', audience: 'management' });
+  db.meta.version = 6; saveNow();
+}
 function migrateV5() {
   const now = new Date().toISOString();
   db.users.forEach(u => { if (u.role === 'admin') { if (u.super === undefined) u.super = true; u.access = u.access || { stores: 'all', modules: [] }; u.access.perms = u.access.perms || []; } });
@@ -160,7 +169,7 @@ const isSuper = ctx => !!(ctx && ctx.role === 'admin' && ctx.user.super);
 const adminPerm = (ctx, p) => isSuper(ctx) || ((ctx.user.access && ctx.user.access.perms) || []).includes(p);
 const hasMod = (ctx, m) => {
   if (ctx.role === 'admin') { const p = ADMIN_MOD[m]; return p === true || (p ? adminPerm(ctx, p) : isSuper(ctx)); }
-  return ctx.role === 'management' && ctx.user.access.modules.includes(m);
+  return ctx.role === 'management' && m !== 'manage_products' && ctx.user.access.modules.includes(m);
 };
 // can(ctx, permission): one check used across admin and management
 const can = (ctx, p) => ctx.role === 'admin' ? adminPerm(ctx, p) : ctx.role === 'management' ? !!MGMT_PERM[p] && ctx.user.access.modules.includes(MGMT_PERM[p]) : false;
@@ -170,7 +179,7 @@ function canReadReport(ctx, r) {
   if (r.deletedAt) return false; // soft-deleted: only in the Super Admin's "Deleted reports" view
   if (ctx.role === 'admin') return can(ctx, r.type === 'mystery' ? 'ms_view' : 'training_reports') || can(ctx, 'reports_upload');
   if (ctx.role === 'management') return canStore(ctx, r.storeId) && hasMod(ctx, r.type === 'mystery' ? 'reports_mystery' : 'reports_training');
-  return unlocked(ctx) && r.storeId === ctx.store.id;
+  return false; // Store App users never see reports (Admin and Management only)
 }
 function notifVisible(ctx, n) {
   if (ctx.role === 'admin') return true;
@@ -209,7 +218,7 @@ function bootstrap(ctx) {
   };
   if (ctx.role === 'store') {
     out.progress = db.progress[ctx.store.id] || { models: {}, favorites: [] };
-    out.reports = unlocked(ctx) ? db.reports.filter(r => r.storeId === ctx.store.id).map(r => outReport(ctx, r)) : [];
+    out.reports = [];
   } else {
     out.stores = db.stores.filter(s => canStore(ctx, s.id)).map(outStore);
     out.reports = db.reports.filter(r => canReadReport(ctx, r)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(r => outReport(ctx, r));

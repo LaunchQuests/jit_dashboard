@@ -5,7 +5,7 @@
   const { save, del, errBox, uploader, storeForm, brandForm, modelForm, lookEditor, wireLook, mysteryForm } = Forms;
   const storeOf = (S, id) => S.stores.find(s => s.id === id);
   const brandOf = (S, id) => S.brands.find(b => b.id === id);
-  const MOD_LABEL = { stores: 'Stores & Reports', training: 'Product Training', reports_training: 'In-Store Training Reports', reports_mystery: 'Mystery Shopping Reports', notify: 'Send Notification', updates: 'Product Updates', help: 'Help & Resources', manage_stores: 'Add & edit stores', manage_products: 'Add & edit products / training', upload_reports: 'Add & edit reports (mystery shopping import)', assessments: 'Assessment reports, employees & transfers' };
+  const MOD_LABEL = { stores: 'Stores & Reports', training: 'Product Knowledge (view only)', reports_training: 'In-Store Training Reports', reports_mystery: 'Mystery Shopping Reports', notify: 'Send Notification', updates: 'Product Updates', help: 'Help & Resources', manage_stores: 'Add & edit stores', upload_reports: 'Add & edit reports (mystery shopping import)', assessments: 'Assessment reports, employees & transfers' };
   const HL_ICONS = ['gem', 'shield', 'cog', 'droplet', 'users', 'star', 'clock', 'heart', 'tag', 'activity', 'layers', 'link'];
   const lines = v => String(v || '').split('\n').map(s => s.trim()).filter(Boolean);
   const val = (m, s) => m.q(s).value.trim();

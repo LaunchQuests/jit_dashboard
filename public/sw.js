@@ -1,6 +1,6 @@
 /* Just In Time Training Hub – service worker (app shell + offline) */
-const VERSION = 'rth-v7';
-const SHELL = ['/', '/management', '/admin', '/offline.html', '/install', '/js/install.js', '/css/app.css', '/js/core.js', '/js/mechart.js', '/js/store.js', '/js/dash.js', '/js/forms.js', '/js/hubpages.js', '/js/management.js', '/js/admin.js', '/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
+const VERSION = 'rth-v8';
+const SHELL = ['/', '/management', '/admin', '/offline.html', '/install', '/js/install.js', '/css/app.css', '/js/core.js', '/js/mechart.js', '/js/learn.js', '/js/store.js', '/js/dash.js', '/js/forms.js', '/js/hubpages.js', '/js/management.js', '/js/admin.js', '/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
